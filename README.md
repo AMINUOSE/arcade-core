@@ -1,6 +1,6 @@
 # @aminuose/arcade-core
 
-Pure game logic for 2048. Every function takes a board and returns a new one, with no side effects. The package does not import Svelte, does not touch the DOM, and runs under plain Node or in any browser.
+Pure game logic for 2048 and Battleship. Every function takes a board and returns a new one, with no side effects. The package does not import Svelte, does not touch the DOM, and runs under plain Node or in any browser.
 
 ## Install
 
@@ -108,6 +108,66 @@ Does the same work as `move` and also reports the points earned. Returns `{ boar
 slide([[2, 2, 4, 4], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]], 'left').gained;
 // 4 + 8 = 12
 ```
+
+## Battleship
+
+Boards are 10×10, read as `board[y][x]`, so `x` is the column and `y` is the row. Each cell is `{ ship, shot }`, where `ship` is the name of the ship on that square (or `null`) and `shot` says whether it has been fired at. A hit is a shot cell with a ship, and a miss is a shot cell with no ship.
+
+The fleet is in `SHIPS`: carrier (5), battleship (4), cruiser (3), submarine (3), and destroyer (2).
+
+```js
+import {
+  createRandomBoard,
+  isValidShot,
+  updateBoard,
+  shotOutcome,
+  isGameComplete,
+  hideShips,
+} from '@aminuose/arcade-core';
+
+let board = createRandomBoard();
+
+if (isValidShot(board, 3, 4)) {
+  board = updateBoard(board, 3, 4);
+  console.log(shotOutcome(board, 3, 4)); // { result: 'miss' | 'hit' | 'sunk', ship? }
+}
+
+if (isGameComplete(board)) console.log('All ships sunk');
+
+const forOpponent = hideShips(board); // safe to send to the other player
+```
+
+### `createRandomBoard(random?)`
+
+Places all five ships horizontally or vertically, never overlapping and never off the board, and returns the board. `random` returns a number in `[0, 1)` and defaults to `Math.random`; it is called once per ship, so the same sequence of values gives the same board.
+
+### `isValidShot(board, x, y)`
+
+Returns `true` if `(x, y)` is on the board and has not been fired at yet.
+
+### `updateBoard(board, x, y)`
+
+Returns a new board with the shot recorded. The input board is not modified. It throws if the shot is off the board or a repeat, so check `isValidShot` first.
+
+### `isGameComplete(board)`
+
+Returns `true` when no ship has an unhit square left.
+
+### `shotOutcome(board, x, y)`
+
+Call it on the board returned by `updateBoard`. It returns `{ result: 'miss' }`, `{ result: 'hit' }`, or `{ result: 'sunk', ship }`. The ship's name is only included once it is sunk, so the result is safe to send to the player who fired.
+
+### `isShipSunk(board, name)` and `getSunkShips(board)`
+
+`isShipSunk` says whether every square of one ship has been hit, and `getSunkShips` lists the sunk ships in fleet order.
+
+### `hideShips(board)`
+
+Returns the board as an opponent may see it. Ships that have not been hit and misses show `ship: null`. A hit on a ship that is still afloat shows `ship: 'unknown'` (`UNKNOWN_SHIP`), and a sunk ship shows its real name on every square. Use it before sending a board to the other player, so their ships are never in the response.
+
+### `createEmptyBoard()`
+
+Returns a board with no ships and no shots.
 
 ## Development
 
