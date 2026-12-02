@@ -12,7 +12,7 @@ export function createEmptyBoard() {
   );
 }
 
-/** Every way a ship of `length` fits on the board without touching another ship. */
+/** Every way a ship of `length` fits on the board without overlapping another ship. Ships may sit side by side. */
 function legalPlacements(board, length) {
   const placements = [];
 
